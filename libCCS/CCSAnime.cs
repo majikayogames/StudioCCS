@@ -312,25 +312,25 @@ namespace StudioCCS.libCCS
 			*/
 			
 			FrameForward();
-			
-			CCSClump boundClump = null;
+
+			// Pass 1: Set all bone poses before rendering
 			foreach(var tmpController in Controllers)
 			{
 				tmpController.SetFrame(CurrentFrame);
+			}
+
+			// Pass 2: Render each affected clump once
+			HashSet<CCSClump> renderedClumps = new HashSet<CCSClump>();
+			foreach(var tmpController in Controllers)
+			{
 				var tmpExt = ParentFile.GetObject<CCSExt>(tmpController.ObjectID);
 				if(tmpExt != null)
 				{
 					var tmpObj = ParentFile.GetObject<CCSObject>(tmpExt.ReferencedObjectID);
-					if(tmpObj != null)
+					if(tmpObj != null && tmpObj.ParentClump != null && !renderedClumps.Contains(tmpObj.ParentClump))
 					{
-						if(tmpObj.ParentClump != boundClump)
-						{
-							tmpObj.ParentClump.BindMatrixList();
-							boundClump = tmpObj.ParentClump;
-						}
-						tmpObj.ParentClump.FrameForward();
-						tmpObj.ParentClump.UpdateMatrixList();
-						tmpObj.Render(ProjView, extraOptions);
+						renderedClumps.Add(tmpObj.ParentClump);
+						tmpObj.ParentClump.Render(ProjView, extraOptions);
 					}
 				}
 			}

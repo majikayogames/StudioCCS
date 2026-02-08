@@ -960,9 +960,9 @@ namespace StudioCCS.libCCS
         public Vector3 GetInterpolatedValue(int frameNumber)
         {
             if(KeyCount == 0) return FixedValue.Value();
-            
+
             if(frameNumber == 0) CurrentKey = 0;
-            
+
             var CurrentValue = GetValue(CurrentKey);
             if(frameNumber >= CurrentValue.GetFrameCount())
             {
@@ -970,23 +970,28 @@ namespace StudioCCS.libCCS
             	if(CurrentKey > (Keys.Count - 1)) CurrentKey = 0;
             }
             CurrentValue = GetValue(CurrentKey);
-            
+
             int NextKey = CurrentKey + 1;
             if(NextKey > (Keys.Count - 1))
             {
-            	
             	NextKey = 0;
             }
             var NextValue = GetValue(NextKey);
-            
-            float range = 1.0f / (CurrentValue.GetFrameCount() - CurrentValue.FrameNumber());
-            int percent = frameNumber - CurrentValue.FrameNumber();
-            //return Util.Slerp(range * percent, CurrentValue.Value(), NextValue.Value());
-            //return Util.V3Slerp(range * percent, CurrentValue.Value(), NextValue.Value());
-            
-            //TODO: Fix vector3 slerping
-            return Vector3.Lerp(CurrentValue.Value(), NextValue.Value(), range * percent);
-            
+
+            float frameRange = CurrentValue.GetFrameCount() - CurrentValue.FrameNumber();
+            if(frameRange <= 0) return CurrentValue.Value();
+            float t = (float)(frameNumber - CurrentValue.FrameNumber()) / frameRange;
+
+            // Shortest-path Euler interpolation: wrap angle deltas to [-PI, PI]
+            Vector3 a = CurrentValue.Value();
+            Vector3 b = NextValue.Value();
+            const float PI = (float)Math.PI;
+            const float TWO_PI = (float)(2.0 * Math.PI);
+            Vector3 delta = b - a;
+            if(delta.X > PI) b.X -= TWO_PI; else if(delta.X < -PI) b.X += TWO_PI;
+            if(delta.Y > PI) b.Y -= TWO_PI; else if(delta.Y < -PI) b.Y += TWO_PI;
+            if(delta.Z > PI) b.Z -= TWO_PI; else if(delta.Z < -PI) b.Z += TWO_PI;
+            return Vector3.Lerp(a, b, t);
 
         }
     }
@@ -1211,10 +1216,10 @@ namespace StudioCCS.libCCS
             }
             var NextValue = GetValue(NextKey);
             
-            float range = 1.0f / (CurrentValue.GetFrameCount() - CurrentValue.FrameNumber());
-            int percent = frameNumber - CurrentValue.FrameNumber();
-            
-            return Vector3.Lerp(CurrentValue.Value(), NextValue.Value(), range * percent);
+            float frameRange = CurrentValue.GetFrameCount() - CurrentValue.FrameNumber();
+            if(frameRange <= 0) return CurrentValue.Value();
+            float t = (float)(frameNumber - CurrentValue.FrameNumber()) / frameRange;
+            return Vector3.Lerp(CurrentValue.Value(), NextValue.Value(), t);
         }
     }
 

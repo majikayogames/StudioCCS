@@ -386,9 +386,12 @@ namespace StudioCCS.libCCS
 			{
 				if(ParentFile.GetVersion() == CCSFileHeader.CCSVersion.Gen1)
 				{
-					PoseMatrixList[_nodeID] = Matrix4.CreateScale(PoseScales[_nodeID]) * Matrix4.CreateFromQuaternion(new Quaternion(PoseRotations[_nodeID])) * Matrix4.CreateTranslation(PosePositions[_nodeID]);
-					//PoseMatrixList[_nodeID] *= Matrix4.CreateScale(BindScales[_nodeID]) * Matrix4.CreateFromQuaternion(new Quaternion(PoseRotations[_nodeID])) * Matrix4.CreateTranslation(BindPositions[_nodeID]);
-				
+					// Undo FixAxisRotation (Z,-Y,X) to get raw Euler angles, apply as ZYX rotation order
+					Vector3 r = PoseRotations[_nodeID];
+					Vector3 raw = new Vector3(r.Z, -r.Y, r.X);
+					Matrix4 rotMat = Matrix4.CreateRotationZ(raw.Z) * Matrix4.CreateRotationY(raw.Y) * Matrix4.CreateRotationX(raw.X);
+					PoseMatrixList[_nodeID] = Matrix4.CreateScale(PoseScales[_nodeID]) * rotMat * Matrix4.CreateTranslation(PosePositions[_nodeID]);
+
 					return PoseMatrixList[_nodeID];
 				}
 				else
